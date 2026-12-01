@@ -1,5 +1,5 @@
 import { connectToDatabase } from "@/lib/mongodb";
-import { requireAuthUserId, unauthorized } from "@/lib/api-auth";
+import { requireAuthUserId, unauthorized, staleSession } from "@/lib/api-auth";
 import { jsonOk, jsonError, istDateKey, addIstDays, startOfDay, normalizeQuestionStatus, normalizeTopicStatus, currentStreak } from "@/lib/utils";
 import {
   activityByDay,
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     const user = await User.findById(userId)
       .select("activeGroupId studyStreak lastStudyDate name")
       .lean();
-    if (!user) return jsonError("User not found", 404);
+    if (!user) return staleSession();
     const groupId = await resolveActiveGroupId(userId, user.activeGroupId);
     if (!groupId) return jsonError("No active group", 400);
 

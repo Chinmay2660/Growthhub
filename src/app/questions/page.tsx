@@ -2,7 +2,7 @@
 
 import { useRevalidate, markQuiet, takeQuiet } from "@/lib/use-revalidate";
 import { useDocumentTitle } from "@/lib/use-document-title";
-import { useEffect, useState, useCallback, useMemo, useId } from "react";
+import { useEffect, useState, useCallback, useMemo, useId, useRef } from "react";
 import { useUser } from "@/components/providers/UserProvider";
 import { apiGet, apiPost, apiPatch, apiDelete, getErrorMessage } from "@/lib/api";
 import Button from "@/components/ui/Button";
@@ -177,7 +177,14 @@ export default function QuestionsPage() {
     }
   }, []);
 
+  // Only the newest request may update the list or clear the spinner. Without this, an older, slower
+  // response (or its `finally`) could flip `loading` off while the current request is still in flight,
+  // flashing "No questions" until it lands.
+  const loadSeq = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    const isLatest = () => seq === loadSeq.current;
     if (!takeQuiet()) setLoading(true);
     try {
       const searchQ = debouncedSearch.trim()
@@ -187,19 +194,24 @@ export default function QuestionsPage() {
       const questionUrl = `/api/practice-questions?scope=${tab}${groupQ}${statusFilter.length ? `&status=${statusFilter.join(",")}` : ""}${subjectFilter.length ? `&subjectId=${subjectFilter.join(",")}` : ""}${dateFrom ? `&dateFrom=${dateFrom}` : ""}${dateTo ? `&dateTo=${dateTo}` : ""}&page=${page}&limit=${PAGE_SIZE}&period=${datePeriod}&sortBy=${sortBy}&sortDir=${sortDir}${searchQ}`;
       const questionData = await apiGet<PagedQuestions>(questionUrl, {
         onCached: (c) => {
+          if (!isLatest()) return;
           setQuestions(c.items);
           setTotal(c.total);
           setInitialLoad(false);
         },
       });
+      if (!isLatest()) return;
       setQuestions(questionData.items);
       setTotal(questionData.total);
       setError("");
     } catch (err) {
+      if (!isLatest()) return;
       setError(err instanceof Error ? err.message : "Failed to load questions");
     } finally {
-      setLoading(false);
-      setInitialLoad(false);
+      if (isLatest()) {
+        setLoading(false);
+        setInitialLoad(false);
+      }
     }
   }, [tab, groupFilter, page, datePeriod, sortBy, sortDir, debouncedSearch, statusFilter, subjectFilter, dateFrom, dateTo]);
 

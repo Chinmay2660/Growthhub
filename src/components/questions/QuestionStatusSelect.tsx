@@ -31,7 +31,7 @@ export default function QuestionStatusSelect({
       className="inline-block"
       panelWidth={176}
       triggerClassName={clsx(
-        "question-status-select inline-flex cursor-pointer items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
+        "question-status-select inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 md:min-h-0 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
         `qs-${status}`,
         className
       )}

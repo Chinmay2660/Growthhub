@@ -46,7 +46,7 @@ export default function Chip({
         VARIANT_CLASS[variant],
         active && "chip-active",
         onClick && variant === "brand" && "chip-toggle",
-        onClick && "cursor-pointer",
+        onClick && "min-h-10 cursor-pointer md:min-h-0",
         className
       )}
     >

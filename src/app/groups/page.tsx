@@ -247,14 +247,14 @@ export default function GroupsPage() {
                       type="button"
                       onClick={() => void makeActive(g._id)}
                       disabled={switchingId !== null}
-                      className="text-sm font-medium text-[var(--foreground)] hover:text-brand disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center text-sm font-medium text-[var(--foreground)] hover:text-brand disabled:opacity-50 md:min-h-0"
                     >
                       {switchingId === g._id ? "Switching…" : "Make active"}
                     </button>
                   )}
                   <Link
                     href={`/groups/${g._id}`}
-                    className="text-sm font-medium text-brand hover:underline"
+                    className="inline-flex min-h-10 items-center text-sm font-medium text-brand hover:underline md:min-h-0"
                   >
                     Open group →
                   </Link>

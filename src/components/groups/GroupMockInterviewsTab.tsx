@@ -4,7 +4,9 @@ import { useRevalidate } from "@/lib/use-revalidate";
 import { useCallback, useEffect, useState } from "react";
 import { Input, Textarea } from "@/components/ui/Input";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import clsx from "clsx";
+import ExpandableQuestionContent from "@/components/questions/ExpandableQuestionContent";
 import MockDateModal from "@/components/groups/MockDateModal";
 import MockScheduleActions from "@/components/groups/MockScheduleActions";
 import RubricTrendChart from "@/components/groups/RubricTrendChart";
@@ -78,7 +80,7 @@ function ViewModeTabs({
           type="button"
           onClick={() => onChange(tab.id)}
           className={clsx(
-            "rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:text-sm",
+            "min-h-10 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:min-h-0 sm:text-sm",
             mode === tab.id
               ? "bg-[var(--card)] text-[var(--foreground)] shadow-soft"
               : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -348,7 +350,6 @@ export default function GroupMockInterviewsTab({
 
   return (
     <div className="space-y-6">
-      <MockScheduleActions mockDate={activeRound?.interviewDate} />
       <Card>
         <CardHeader
           title="Mock interviews"
@@ -420,21 +421,39 @@ export default function GroupMockInterviewsTab({
                   </div>
                 </div>
 
-                {viewMode === "schedule" && canManage && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={openScheduleModal}>
-                      {currentRoundHasDate ? "Edit group mock date" : "Set group mock date"}
-                    </Button>
-                    {isMockToday || roundHasPassed ? (
-                      <Button size="sm" onClick={openNextRoundModal}>
-                        Start next round
-                      </Button>
-                    ) : null}
-                    {isGroupAdmin && currentRoundHasDate ? (
-                      <Button size="sm" variant="outline" onClick={() => void markRoundComplete()} loading={completing}>
-                        Mark complete
-                      </Button>
-                    ) : null}
+                {viewMode === "schedule" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canManage && (
+                      <>
+                        <Button size="sm" variant="outline" onClick={openScheduleModal}>
+                          {currentRoundHasDate ? "Edit date" : "Set date"}
+                        </Button>
+                        {isMockToday || roundHasPassed ? (
+                          <Button size="sm" onClick={openNextRoundModal}>
+                            Start next round
+                          </Button>
+                        ) : null}
+                      </>
+                    )}
+                    <MockScheduleActions
+                      mockDate={activeRound?.interviewDate}
+                      extraItems={(close, itemClass) =>
+                        isGroupAdmin && currentRoundHasDate ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className={itemClass}
+                            disabled={completing}
+                            onClick={() => {
+                              close();
+                              void markRoundComplete();
+                            }}
+                          >
+                            <CheckCircle2 className="h-4 w-4" aria-hidden /> Mark round complete
+                          </button>
+                        ) : null
+                      }
+                    />
                   </div>
                 )}
               </div>
@@ -517,7 +536,7 @@ export default function GroupMockInterviewsTab({
                               </span>
                               <Link
                                 href={`/users/${member.userId}`}
-                                className="min-w-0 font-medium text-brand hover:underline"
+                                className="inline-flex min-h-10 min-w-0 items-center font-medium text-brand hover:underline md:min-h-0"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <span className="line-clamp-1">
@@ -635,7 +654,7 @@ export default function GroupMockInterviewsTab({
                               <p className="text-xs font-semibold uppercase text-brand">
                                 {q.subjectName}
                               </p>
-                              <p className="mt-1 text-sm font-medium leading-snug">{q.question}</p>
+                              <ExpandableQuestionContent content={q.question} className="mt-1 space-y-2" />
                             </div>
                           ))}
                         </div>

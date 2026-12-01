@@ -15,11 +15,7 @@ function fmtTime(hhmm: string) {
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h >= 12 ? "PM" : "AM"}`;
 }
 
-/** Quick "in N minutes" offsets, a 15-minute gap apart. */
-/** Module-level so event handlers read the clock outside render. */
 const readClock = () => Date.now();
-
-const QUICK_OFFSETS = [15, 30, 45, 60];
 
 /** "value" is a datetime-local string in IST (YYYY-MM-DDTHH:mm). */
 export default function MockDateModal({
@@ -55,11 +51,6 @@ export default function MockDateModal({
 
   const setDate = (d: string) => onChange(`${d}T${timePart || toDateTimeLocalValue(new Date(now)).slice(11)}`);
   const setTime = (t: string) => onChange(`${datePart || todayIst}T${t}`);
-  const setInMinutes = (mins: number) => {
-    const t = readClock();
-    setNow(t);
-    onChange(toDateTimeLocalValue(new Date(t + mins * 60_000)));
-  };
 
   const complete = datePart !== "" && timePart !== "";
   const parsed = mode === "now" ? new Date(now) : complete ? parseAppDateTime(value) : null;
@@ -153,18 +144,6 @@ export default function MockDateModal({
           </p>
         ) : (
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-              {QUICK_OFFSETS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setInMinutes(m)}
-                  className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-                >
-                  {m < 60 ? `In ${m} min` : "In 1 hour"}
-                </button>
-              ))}
-            </div>
             <div className="grid grid-cols-2 gap-3">
               <FormField label="Date">
                 <DatePicker value={datePart} onChange={setDate} className="text-sm font-normal" />

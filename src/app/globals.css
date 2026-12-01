@@ -262,6 +262,18 @@ body {
     color: #fff;
   }
 
+  /* Grid items default to min-width:auto and can stretch the page past the screen (wide charts, long text). */
+  #app-main .grid > * {
+    min-width: 0;
+  }
+
+  /* Invisible 44px touch area around the 20px circle. */
+  .ui-checkbox::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
   .ui-checkbox:hover:not(:disabled) {
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -291,6 +303,15 @@ body {
     background: var(--input-bg);
     border: 1px solid color-mix(in srgb, var(--input-border) 80%, transparent);
     color: var(--foreground);
+  }
+
+  /* iOS Safari zooms the page when a field under 16px gets focus. */
+  @media (max-width: 767px) {
+    .input,
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea {
+      font-size: 16px;
+    }
   }
 
   .input::placeholder {
@@ -476,7 +497,7 @@ body {
   }
 
   .question-status-pill {
-    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold;
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold;
   }
 
 }

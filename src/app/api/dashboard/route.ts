@@ -1,5 +1,5 @@
 import { connectToDatabase } from "@/lib/mongodb";
-import { requireAuthUserId, unauthorized } from "@/lib/api-auth";
+import { requireAuthUserId, unauthorized, staleSession } from "@/lib/api-auth";
 import {
   jsonOk,
   jsonError,
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     const user = await User.findById(userId)
       .select("studyStreak lastStudyDate dailyQuestionGoal")
       .lean();
-    if (!user) return jsonError("User not found", 404);
+    if (!user) return staleSession();
 
     const groups = await Group.find({ "members.userId": userId })
       .select("_id name members interviewDate createdAt")
