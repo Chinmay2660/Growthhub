@@ -1,10 +1,9 @@
 "use client";
 
 import { useRevalidate } from "@/lib/use-revalidate";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Input, Textarea } from "@/components/ui/Input";
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
 import clsx from "clsx";
 import ExpandableQuestionContent from "@/components/questions/ExpandableQuestionContent";
 import MockDateModal from "@/components/groups/MockDateModal";
@@ -47,6 +46,8 @@ function roundTabLabel(round: MockInterviewSchedule["rounds"][number]) {
 }
 
 type ViewMode = "schedule" | "history";
+
+const LIVE_TTL_MS = 20_000;
 
 function memberInitials(name: string): string {
   return name
@@ -119,7 +120,14 @@ export default function GroupMockInterviewsTab({
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("schedule");
 
+  // Rounds already fetched, keyed by round id. A past round never changes, so switching back to it is instant
+  // and costs no request; the live round is re-fetched only once its copy is older than LIVE_TTL_MS.
+  const cacheRef = useRef(new Map<string, { data: MockInterviewSchedule; at: number }>());
+  // The round the screen currently wants; a response for any other round (slow, out of order) is dropped.
+  const wantedRef = useRef("");
+
   const load = useCallback(async (roundId?: string, silent = false) => {
+    if (!silent && roundId) wantedRef.current = roundId;
     if (!silent) setLoading(true);
     try {
       const query = roundId ? `&roundId=${roundId}` : "";
@@ -127,23 +135,34 @@ export default function GroupMockInterviewsTab({
         `/api/mock-interviews/schedule?groupId=${groupId}${query}`,
         {
           onCached: (c) => {
+            if (wantedRef.current && c.activeRoundId !== wantedRef.current) return;
             setSchedule(c);
             setLoading(false);
           },
         }
       );
+      cacheRef.current.set(data.activeRoundId, { data, at: Date.now() });
+      const wanted = wantedRef.current;
+      // Apply only the round we are waiting for. If the server fell back to another round because the
+      // requested one no longer exists, adopt that one instead of waiting forever.
+      const wantedExists = !wanted || data.rounds.some((r) => r._id === wanted);
+      if (wantedExists && wanted && data.activeRoundId !== wanted) return;
+      wantedRef.current = data.activeRoundId;
       setSchedule(data);
-      if (!roundId || roundId === data.activeRoundId) {
-        setActiveRoundId(data.activeRoundId);
-      }
+      setActiveRoundId((prev) => (prev === data.activeRoundId ? prev : data.activeRoundId));
       setError("");
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to load mock interviews"));
-      if (!silent) setSchedule(null);
+      if (!silent) {
+        setError(getErrorMessage(err, "Failed to load mock interviews"));
+        setSchedule(null);
+      }
     } finally {
       if (!silent) setLoading(false);
     }
   }, [groupId]);
+
+  // Any write makes every cached round suspect.
+  const invalidateRounds = () => cacheRef.current.clear();
 
   const patchRoundAndMemberDates = (scheduledAt: string) => {
     setSchedule((prev) => {
@@ -159,9 +178,23 @@ export default function GroupMockInterviewsTab({
   };
 
   useEffect(() => {
-    load(activeRoundId || undefined);
+    wantedRef.current = activeRoundId;
+    const hit = activeRoundId ? cacheRef.current.get(activeRoundId) : undefined;
+    if (!hit) {
+      void load(activeRoundId || undefined);
+      return;
+    }
+    setSchedule(hit.data);
+    setLoading(false);
+    const frozen = hit.data.isViewingHistory;
+    if (!frozen && Date.now() - hit.at > LIVE_TTL_MS) void load(activeRoundId, true);
   }, [load, activeRoundId]);
-  useRevalidate(() => void load(activeRoundId || undefined, true));
+
+  // Polling / focus refreshes only matter for the live round; past rounds are frozen.
+  useRevalidate(() => {
+    if (schedule?.isViewingHistory) return;
+    void load(activeRoundId || undefined, true);
+  });
 
   const selected = schedule?.members.find((m) => m.userId === selectedId) ?? null;
   const activeRound = schedule?.rounds.find((r) => r._id === schedule.activeRoundId);
@@ -216,6 +249,7 @@ export default function GroupMockInterviewsTab({
       toast.success(
         `Picked ${data.questions.length} done questions for ${data.intervieweeName}`
       );
+      invalidateRounds();
       await load(schedule.activeRoundId);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to generate questions"));
@@ -258,6 +292,7 @@ export default function GroupMockInterviewsTab({
         setViewMode("schedule");
         setShowScheduleModal(false);
         setNextRoundMode(false);
+        invalidateRounds();
         await load(created.roundId);
         return;
       }
@@ -267,6 +302,7 @@ export default function GroupMockInterviewsTab({
         roundId: schedule.activeRoundId,
         ...(instant ? { instant: true } : { scheduledAt: parseAppDateTime(mockDate).toISOString() }),
       });
+      invalidateRounds();
       patchRoundAndMemberDates(data.scheduledAt);
       toast.success(instant ? "Mock started" : "Group mock date saved");
       setShowScheduleModal(false);
@@ -295,6 +331,7 @@ export default function GroupMockInterviewsTab({
         roundId: schedule.activeRoundId,
       });
       toast.success("Round moved to Past");
+      invalidateRounds();
       await load(schedule.activeRoundId);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to complete round"));
@@ -323,6 +360,7 @@ export default function GroupMockInterviewsTab({
       setMockFeedback("");
       setRubric({ communication: 3, correctness: 3, depth: 3, confidence: 3 });
       setMockScoreText("70");
+      invalidateRounds();
       await load(schedule?.activeRoundId);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to submit score"));
@@ -350,6 +388,7 @@ export default function GroupMockInterviewsTab({
 
   return (
     <div className="space-y-6">
+      <MockScheduleActions mockDate={activeRound?.interviewDate} />
       <Card>
         <CardHeader
           title="Mock interviews"
@@ -421,39 +460,21 @@ export default function GroupMockInterviewsTab({
                   </div>
                 </div>
 
-                {viewMode === "schedule" && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {canManage && (
-                      <>
-                        <Button size="sm" variant="outline" onClick={openScheduleModal}>
-                          {currentRoundHasDate ? "Edit date" : "Set date"}
-                        </Button>
-                        {isMockToday || roundHasPassed ? (
-                          <Button size="sm" onClick={openNextRoundModal}>
-                            Start next round
-                          </Button>
-                        ) : null}
-                      </>
-                    )}
-                    <MockScheduleActions
-                      mockDate={activeRound?.interviewDate}
-                      extraItems={(close, itemClass) =>
-                        isGroupAdmin && currentRoundHasDate ? (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className={itemClass}
-                            disabled={completing}
-                            onClick={() => {
-                              close();
-                              void markRoundComplete();
-                            }}
-                          >
-                            <CheckCircle2 className="h-4 w-4" aria-hidden /> Mark round complete
-                          </button>
-                        ) : null
-                      }
-                    />
+                {viewMode === "schedule" && canManage && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={openScheduleModal}>
+                      {currentRoundHasDate ? "Edit group mock date" : "Set group mock date"}
+                    </Button>
+                    {isMockToday || roundHasPassed ? (
+                      <Button size="sm" onClick={openNextRoundModal}>
+                        Start next round
+                      </Button>
+                    ) : null}
+                    {isGroupAdmin && currentRoundHasDate ? (
+                      <Button size="sm" variant="outline" onClick={() => void markRoundComplete()} loading={completing}>
+                        Mark complete
+                      </Button>
+                    ) : null}
                   </div>
                 )}
               </div>
