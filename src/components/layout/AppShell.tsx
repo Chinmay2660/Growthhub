@@ -52,13 +52,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </a>
       <Sidebar />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex shrink-0 items-center justify-end gap-2 px-4 pt-4 sm:px-6 lg:hidden">
+        <div className="flex shrink-0 items-center justify-end gap-2 px-4 pt-3 sm:px-6 sm:pt-4 lg:hidden">
           <GroupSwitcher className="min-w-0 flex-1" />
           <ThemeToggle />
         </div>
         {user.isGuest && (
-          <div className="mx-4 mb-2 shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-sm text-amber-800 sm:mx-6 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-            Demo mode — sample data across all tabs. Changes are shared with other demo visitors.
+          <div className="mx-4 mb-2 mt-2 shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-center text-xs sm:text-sm text-amber-800 sm:mx-6 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            Demo mode — shared sample data<span className="hidden sm:inline"> across all tabs. Changes are shared with other demo visitors.</span>
           </div>
         )}
         <main

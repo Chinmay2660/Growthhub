@@ -161,7 +161,7 @@ export default function TodayPlanCard({
       {total === 0 ? (
         <p className="text-sm text-[var(--muted)]">
           You&apos;re all caught up. Set a practice date of today on a question in{" "}
-          <Link href="/questions" className="text-brand hover:underline">
+          <Link href="/questions" className="-my-2.5 inline-block py-2.5 text-brand hover:underline">
             Questions
           </Link>{" "}
           and it will show up here, along with anything overdue.

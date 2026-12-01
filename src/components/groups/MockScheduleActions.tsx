@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Bell, BellRing, CalendarPlus } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Bell, BellRing, CalendarPlus, MoreHorizontal } from "lucide-react";
 import toast from "react-hot-toast";
 import Button from "@/components/ui/Button";
+import FloatingPanel from "@/components/ui/FloatingPanel";
 
 const HOUR = 3_600_000;
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -23,8 +24,17 @@ function googleCalendarUrl(mockDate: string) {
 }
 
 /** "Add to calendar" redirect plus an in-browser reminder (works while GrowthHub is open in a tab). */
-export default function MockScheduleActions({ mockDate }: { mockDate?: string | null }) {
+export default function MockScheduleActions({
+  mockDate,
+  extraItems,
+}: {
+  mockDate?: string | null;
+  /** Extra menu entries (e.g. admin-only actions); receives a close callback and the shared item class. */
+  extraItems?: (close: () => void, itemClass: string) => ReactNode;
+}) {
   const [enabled, setEnabled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -93,28 +103,55 @@ export default function MockScheduleActions({ mockDate }: { mockDate?: string | 
 
   if (!mockDate) return null;
 
+  const itemClass =
+    "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-[var(--foreground)] hover:bg-[var(--surface-muted)] md:min-h-9";
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <a href={googleCalendarUrl(mockDate)} target="_blank" rel="noopener noreferrer">
-        <Button variant="outline" size="sm" type="button">
-          <CalendarPlus className="mr-1.5 h-4 w-4" aria-hidden /> Add to calendar
-        </Button>
-      </a>
-      {/* Filled brand colour = on, plain outline = off. */}
+    <div ref={anchorRef} className="relative">
       <Button
-        variant={enabled ? "primary" : "outline"}
+        variant="outline"
         size="sm"
         type="button"
-        aria-pressed={enabled}
-        onClick={() => void toggle()}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
       >
-        {enabled ? (
-          <BellRing className="mr-1.5 h-4 w-4" aria-hidden />
-        ) : (
-          <Bell className="mr-1.5 h-4 w-4" aria-hidden />
-        )}
-        {enabled ? "Reminder on" : "Remind me 1h before"}
+        <MoreHorizontal className="h-4 w-4" aria-hidden /> More
       </Button>
+      <FloatingPanel
+        anchorRef={anchorRef}
+        open={open}
+        onClose={() => setOpen(false)}
+        role="menu"
+        aria-label="More mock actions"
+        align="end"
+        width={232}
+      >
+        <a
+          role="menuitem"
+          className={itemClass}
+          href={googleCalendarUrl(mockDate)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => setOpen(false)}
+        >
+          <CalendarPlus className="h-4 w-4" aria-hidden /> Add to calendar
+        </a>
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={enabled}
+          className={itemClass}
+          onClick={() => {
+            setOpen(false);
+            void toggle();
+          }}
+        >
+          {enabled ? <BellRing className="h-4 w-4 text-brand" aria-hidden /> : <Bell className="h-4 w-4" aria-hidden />}
+          {enabled ? "Reminder on" : "Remind me 1h before"}
+        </button>
+        {extraItems?.(() => setOpen(false), itemClass)}
+      </FloatingPanel>
     </div>
   );
 }

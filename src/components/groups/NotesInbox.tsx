@@ -127,7 +127,7 @@ export default function NotesInbox({
               <button
                 type="button"
                 onClick={() => void markRead([n._id])}
-                className="shrink-0 rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--card)] hover:text-[var(--foreground)]"
+                className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-md p-1.5 text-[var(--muted)] md:min-h-0 md:min-w-0 hover:bg-[var(--card)] hover:text-[var(--foreground)]"
                 aria-label="Mark as read"
               >
                 <Check className="h-4 w-4" aria-hidden />

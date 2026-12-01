@@ -221,7 +221,7 @@ export default function QuestionListView({
                   type="button"
                   aria-label="View question"
                   onClick={() => setPreview(q)}
-                  className="rounded-lg p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-brand"
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-brand md:min-h-0 md:min-w-0"
                 >
                   <Eye className="h-4 w-4" aria-hidden />
                 </button>
@@ -406,7 +406,7 @@ export default function QuestionListView({
                     type="button"
                     aria-label="View question"
                     onClick={() => setPreview(q)}
-                    className="rounded-lg p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-brand"
+                    className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-brand md:min-h-0 md:min-w-0"
                   >
                     <Eye className="h-4 w-4" aria-hidden />
                   </button>

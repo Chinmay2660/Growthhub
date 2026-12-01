@@ -172,8 +172,8 @@ export default function DashboardPage() {
         pointBurst={pointBurst}
       />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
           <GroupPulse groupId={user!.activeGroupId!} />
         </div>
         <NextMockCard nextMock={data.nextMock} groupId={user!.activeGroupId!} />

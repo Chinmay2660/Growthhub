@@ -5,7 +5,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/providers/ThemeProvider";
 
 const buttonClass =
-  "inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]";
+  "inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg border md:min-h-0 md:min-w-0 border-[var(--border)] bg-[var(--card)] px-2.5 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]";
 
 export default function ThemeToggle({
   className,

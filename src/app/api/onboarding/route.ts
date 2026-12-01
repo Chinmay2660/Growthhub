@@ -1,5 +1,5 @@
 import { connectToDatabase } from "@/lib/mongodb";
-import { requireAuthUserId, unauthorized } from "@/lib/api-auth";
+import { requireAuthUserId, unauthorized, staleSession } from "@/lib/api-auth";
 import { jsonOk, jsonError } from "@/lib/utils";
 import { serializeDoc, seedGroupSubjects } from "@/lib/services";
 import { normalizeUser } from "@/lib/user";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     } = body;
 
     const user = await User.findById(userId);
-    if (!user) return jsonError("User not found", 404);
+    if (!user) return staleSession();
     if (user.onboardingComplete) return jsonError("Onboarding already complete");
 
     if (name?.trim()) user.name = name.trim();

@@ -152,7 +152,7 @@ export default function MobileNav() {
                 <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
                 {item.id === "dashboard" && unread > 0 && (
                   <span
-                    className="absolute -right-2 -top-1.5 min-w-[1rem] rounded-full bg-brand px-1 text-center text-[9px] font-semibold leading-4 text-white"
+                    className="absolute -right-2 -top-1.5 min-w-[1rem] rounded-full bg-brand px-1 text-center text-[10px] font-semibold leading-4 text-white"
                     aria-label={`${unread} unread note${unread === 1 ? "" : "s"}`}
                   >
                     {unread}
