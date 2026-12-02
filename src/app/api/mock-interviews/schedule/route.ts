@@ -68,7 +68,8 @@ export const GET = withAuth(async (request, { userId }) => {
   const questionsDoneByMember = await countQuestionsDoneBatch(
     memberIds,
     groupId,
-    isViewingHistory ? activeRoundDate ?? undefined : undefined
+    // Past/completed rounds show progress as of their interview day, not today's totals.
+    isViewingHistory || activeRound.completedAt ? activeRoundDate ?? undefined : undefined
   );
 
   const members = memberIds.map((memberId) => {

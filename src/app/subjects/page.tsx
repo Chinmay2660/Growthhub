@@ -284,9 +284,6 @@ export default function SubjectsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button href="/topics" size="sm" variant="outline">
-            Topics
-          </Button>
           <Button size="sm" onClick={openCreateModal}>
             Add {tab === "group" ? "Group" : "Personal"} Track
           </Button>

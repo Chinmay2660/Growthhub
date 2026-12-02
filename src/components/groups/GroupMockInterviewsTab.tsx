@@ -16,6 +16,7 @@ import Modal from "@/components/ui/Modal";
 import ModalFooter from "@/components/ui/ModalFooter";
 import FormField from "@/components/ui/FormField";
 import Chip from "@/components/ui/Chip";
+import Select from "@/components/ui/Select";
 import ProgressBar, { ProgressRing } from "@/components/ui/ProgressBar";
 import { MockInterviewsSkeleton, ErrorState } from "@/components/ui/StateViews";
 import { formatDate, formatDateTime, parseAppDateTime, toDateTimeLocalValue } from "@/lib/utils";
@@ -40,7 +41,7 @@ const STATUS_VARIANT: Record<
 };
 
 function roundTabLabel(round: MockInterviewSchedule["rounds"][number]) {
-  if (round.interviewDate) return formatDate(round.interviewDate);
+  if (round.interviewDate) return `R${round.roundNumber} · ${formatDate(round.interviewDate)}`;
   if (round.isCurrent) return "Upcoming";
   return "No date";
 }
@@ -282,7 +283,7 @@ export default function GroupMockInterviewsTab({
     if (!schedule || (!mockDate && !instant)) return;
     setSavingMockDate(true);
     try {
-      if (nextRoundMode) {
+      if (nextRoundMode || schedule.currentRoundCompleted) {
         const created = await apiPatch<{ roundId: string; roundNumber: number }>("/api/mock-interviews/schedule", {
           action: "startNextRound",
           groupId,
@@ -480,18 +481,14 @@ export default function GroupMockInterviewsTab({
               </div>
 
               {viewMode === "history" && pastRounds.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
-                  {pastRounds.map((round) => (
-                    <Chip
-                      key={round._id}
-                      variant="brand"
-                      active={schedule.activeRoundId === round._id}
-                      onClick={() => setActiveRoundId(round._id)}
-                      className="!px-3 !py-1.5 !text-sm"
-                    >
-                      {roundTabLabel(round)}
-                    </Chip>
-                  ))}
+                <div className="mt-4 border-t border-[var(--border)] pt-4">
+                  <Select
+                    aria-label="Select round"
+                    className="w-full sm:w-72"
+                    value={schedule.activeRoundId}
+                    onChange={setActiveRoundId}
+                    options={[...pastRounds].reverse().map((r) => ({ value: r._id, label: roundTabLabel(r) }))}
+                  />
                 </div>
               )}
             </div>
